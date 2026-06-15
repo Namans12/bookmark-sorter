@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Duplicate Bookmark Finder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="popup.css">
+</head>
+
+<body class="dark-theme">
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <div class="logo">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path
+            d="M19 21L12 16L5 21V5C5 4.46957 5.21071 3.96086 5.58579 3.58579C5.96086 3.21071 6.46957 3 7 3H17C17.5304 3 18.0391 3.21071 18.4142 3.58579C18.7893 3.96086 19 4.46957 19 5V21Z"
+            stroke="url(#gradient)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          <defs>
+            <linearGradient id="gradient" x1="5" y1="3" x2="19" y2="21" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#6366f1" />
+              <stop offset="1" stop-color="#8b5cf6" />
+            </linearGradient>
+          </defs>
+        </svg>
+        <h1>Duplicate Finder</h1>
+      </div>
+      <div class="header-actions">
+        <button id="themeToggle" class="btn-icon" title="Toggle theme">
+          <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2">
+            <circle cx="12" cy="12" r="5" />
+            <path
+              d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+          </svg>
+          <svg class="icon-moon hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2">
+            <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+          </svg>
+        </button>
+        <button id="scanBtn" class="btn-primary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8" />
+            <path d="M21 21l-4.35-4.35" />
+          </svg>
+          Scan
+        </button>
+      </div>
+    </header>
+
+    <!-- Search & Filter Bar -->
+    <div class="search-bar">
+      <div class="search-input-wrap">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8" />
+          <path d="M21 21l-4.35-4.35" />
+        </svg>
+        <input type="text" id="searchInput" placeholder="Search bookmarks..." autocomplete="off">
+        <button id="clearSearch" class="clear-btn hidden" title="Clear search">×</button>
+      </div>
+    </div>
+
+    <!-- Filter Options -->
+    <div class="filter-bar">
+      <div class="filter-group">
+        <span class="filter-label">Group:</span>
+        <div class="toggle-group">
+          <button id="groupByUrl" class="toggle-btn active" data-group="url">URL</button>
+          <button id="groupByTitle" class="toggle-btn" data-group="title">Title</button>
+        </div>
+      </div>
+      <div class="filter-group">
+        <span class="filter-label">Sort:</span>
+        <select id="sortSelect" class="select-input">
+          <option value="count">Most Copies</option>
+          <option value="title">Title A-Z</option>
+          <option value="url">URL A-Z</option>
+          <option value="folder">Folder</option>
+          <option value="date">Date Added</option>
+        </select>
+      </div>
+      <label class="checkbox-label" title="Ignore trailing slashes, http/https, www">
+        <input type="checkbox" id="normalizeUrls" checked>
+        <span>Normalize</span>
+      </label>
+      <label class="checkbox-label" title="Match URLs exactly character-by-character">
+        <input type="checkbox" id="exactMatch">
+        <span>Exact Match</span>
+      </label>
+    </div>
+
+    <!-- Stats Bar -->
+    <div id="statsBar" class="stats-bar hidden">
+      <div class="stats-left">
+        <div class="stat">
+          <span class="stat-value" id="totalDuplicates">0</span>
+          <span class="stat-label">Duplicates</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value" id="totalGroups">0</span>
+          <span class="stat-label">Groups</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value" id="totalBookmarks">0</span>
+          <span class="stat-label">Total</span>
+        </div>
+      </div>
+      <div class="stats-right">
+        <button id="folderAnalysisBtn" class="btn-outline" title="Folder Analysis">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z" />
+          </svg>
+          Folders
+        </button>
+        <button id="exportCsvBtn" class="btn-outline btn-success" title="Export to CSV">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+            <polyline points="7,10 12,15 17,10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          CSV
+        </button>
+      </div>
+    </div>
+
+    <!-- Bulk Actions -->
+    <div id="bulkActions" class="bulk-actions hidden">
+      <div class="bulk-left">
+        <label class="checkbox-label select-all-label">
+          <input type="checkbox" id="selectAllGlobal">
+          <span>Select All</span>
+        </label>
+      </div>
+      <div class="bulk-right">
+        <button id="undoBtn" class="btn-outline hidden" title="Undo last delete (Ctrl+Z)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 7v6h6" />
+            <path d="M21 17a9 9 0 00-9-9 9 9 0 00-6.36 2.64L3 13" />
+          </svg>
+          Undo
+        </button>
+        <button id="mergeBtn" class="btn-outline" disabled title="Move selected to same folder">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z" />
+          </svg>
+          Merge
+        </button>
+        <button id="deleteSelectedBtn" class="btn-danger" disabled>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2" />
+          </svg>
+          Delete (<span id="selectedCount">0</span>)
+        </button>
+        <button id="keepOneAllBtn" class="btn-secondary">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 11.08V12a10 10 0 11-5.93-9.14" />
+            <path d="M22 4L12 14.01l-3-3" />
+          </svg>
+          Keep One Each
+        </button>
+      </div>
+    </div>
+
+    <!-- Results Container -->
+    <main id="results" class="results">
+      <div class="empty-state">
+        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path
+            d="M19 21L12 16L5 21V5C5 4.46957 5.21071 3.96086 5.58579 3.58579C5.96086 3.21071 6.46957 3 7 3H17C17.5304 3 18.0391 3.21071 18.4142 3.58579C18.7893 3.96086 19 4.46957 19 5V21Z" />
+        </svg>
+        <p class="empty-title">Find Duplicate Bookmarks</p>
+        <p class="empty-subtitle">Click <strong>Scan</strong> to detect duplicates<br><span
+            class="shortcut-hint">Keyboard: Ctrl+A (select all), Delete (remove)</span></p>
+      </div>
+    </main>
+
+    <!-- Folder Analysis Modal -->
+    <div id="folderModal" class="modal hidden">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>Folder Analysis</h2>
+          <button class="modal-close" id="closeFolderModal">×</button>
+        </div>
+        <div class="modal-body" id="folderAnalysisContent"></div>
+      </div>
+    </div>
+
+    <!-- Merge Folder Modal -->
+    <div id="mergeModal" class="modal hidden">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>Move to Folder</h2>
+          <button class="modal-close" id="closeMergeModal">×</button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-text">Select destination folder for <span id="mergeCount">0</span> bookmarks:</p>
+          <select id="folderSelect" class="select-input full-width"></select>
+          <div class="modal-actions">
+            <button class="btn-secondary" id="cancelMerge">Cancel</button>
+            <button class="btn-primary" id="confirmMerge">Move Bookmarks</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <!-- Loading Overlay -->
+    <div id="loading" class="loading hidden">
+      <div class="spinner"></div>
+      <p>Scanning bookmarks...</p>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+
+</html>
